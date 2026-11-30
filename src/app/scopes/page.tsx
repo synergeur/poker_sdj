@@ -103,9 +103,13 @@ async function ScopeManagerScreen({
                   ? t("scopes.catalog.schedule")
                 : scope === "cashier"
                   ? t("scopes.catalog.cashier")
-                  : scope === "promotions"
-                    ? t("scopes.catalog.promotions")
-                    : scope,
+                  : scope === "promotions_entries"
+                    ? t("scopes.catalog.promotions_entries")
+                    : scope === "promotions_stats"
+                      ? t("scopes.catalog.promotions_stats")
+                      : scope === "promotions_back_edit"
+                        ? t("scopes.catalog.promotions_back_edit")
+                        : scope,
     ]),
   );
 

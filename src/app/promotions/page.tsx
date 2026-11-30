@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -14,6 +15,12 @@ import { loadPromotions } from "@/server/services/promotions";
 import { navigationAccess } from "@/server/services/scopes";
 
 export const instant = false;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export default function PromotionsPage() {
   return (
@@ -48,6 +55,7 @@ async function PromotionsScreen() {
       signOutHref="/auth/sign-out"
       signOutLabel={t("admin.signOut")}
       nav={shellNav("promotions", access)}
+      sidebar={false}
     >
       {content}
     </OrganizationShell>
@@ -79,7 +87,10 @@ async function PromotionsScreen() {
     <PromotionsBoard
       promotions={loaded.promotions}
       entries={loaded.entries}
+      days={loaded.days}
       locale={locale}
+      canStats={access.promotionsStats}
+      canBackEdit={access.promotionsBackEdit}
       copy={{
         headline: t("promotions.headline"),
         subtitle: t("promotions.subtitle"),
@@ -105,6 +116,11 @@ async function PromotionsScreen() {
         climbsBy: t("promotions.climbsBy"),
         sameEveryDay: t("promotions.sameEveryDay"),
         differentEachDay: t("promotions.differentEachDay"),
+        carriesOver: t("promotions.carriesOver"),
+        carriesOverHint: t("promotions.carriesOverHint"),
+        stays: t("promotions.stays"),
+        yes: t("promotions.yes"),
+        no: t("promotions.no"),
         save: t("promotions.save"),
         cancel: t("promotions.cancel"),
         add: t("promotions.add"),
@@ -135,14 +151,58 @@ async function PromotionsScreen() {
         ruleBesthand: t("promotions.ruleBesthand"),
         player: t("promotions.player"),
         phone: t("promotions.phone"),
+        table: t("promotions.table"),
+        seat: t("promotions.seat"),
         hand: t("promotions.hand"),
         paidTonight: t("promotions.paidTonight"),
         callTomorrow: t("promotions.callTomorrow"),
         toCall: t("promotions.toCall"),
         paidLater: t("promotions.paidLater"),
         markPaid: t("promotions.markPaid"),
+        markCalled: t("promotions.markCalled"),
+        called: t("promotions.called"),
+        wonOn: t("promotions.wonOn"),
+        paidOn: t("promotions.paidOn"),
+        note: t("promotions.note"),
+        endOfDay: t("promotions.endOfDay"),
+        nightOpen: t("promotions.nightOpen"),
+        nightClosed: t("promotions.nightClosed"),
+        closeFirst: t("promotions.closeFirst"),
+        pickedUp: t("promotions.pickedUp"),
+        stepLog: t("promotions.stepLog"),
+        stepClose: t("promotions.stepClose"),
+        stepChoose: t("promotions.stepChoose"),
+        stepPickup: t("promotions.stepPickup"),
+        dayClosed: t("promotions.dayClosed"),
+        noHands: t("promotions.noHands"),
+        leading: t("promotions.leading"),
+        logged: t("promotions.logged"),
+        winner: t("promotions.winner"),
+        phoneNeeded: t("promotions.phoneNeeded"),
+        mainCard: t("promotions.mainCard"),
+        secondCard: t("promotions.secondCard"),
+        hands: {
+          royal: t("promotions.hands.royal"),
+          straightFlush: t("promotions.hands.straightFlush"),
+          quads: t("promotions.hands.quads"),
+          fullHouse: t("promotions.hands.fullHouse"),
+          flush: t("promotions.hands.flush"),
+          straight: t("promotions.hands.straight"),
+          trips: t("promotions.hands.trips"),
+          twoPair: t("promotions.hands.twoPair"),
+          pair: t("promotions.hands.pair"),
+          highCard: t("promotions.hands.highCard"),
+        },
         call: t("promotions.call"),
         nobodyWaiting: t("promotions.nobodyWaiting"),
+        stillToPay: t("promotions.stillToPay"),
+        pickup: t("promotions.pickup"),
+        noQuads: t("promotions.noQuads"),
+        prizeUp: t("promotions.prizeUp"),
+        nightsAdded: t("promotions.nightsAdded"),
+        restartedAfter: t("promotions.restartedAfter"),
+        dayStillOpen: t("promotions.dayStillOpen"),
+        pastLocked: t("promotions.pastLocked"),
         dayTaken: t("promotions.dayTaken"),
         lastWinner: t("promotions.lastWinner"),
         prize: t("promotions.prize"),

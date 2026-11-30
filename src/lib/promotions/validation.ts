@@ -1,4 +1,4 @@
-import { eachDay, PROMOTION_SPAN_DAYS, type ClimbMode, type PromotionKind, type Settle } from "@/lib/promotions/rules";
+import { eachDay, PROMOTION_SPAN_DAYS, validHand, type ClimbMode, type PromotionKind, type Settle } from "@/lib/promotions/rules";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -15,6 +15,7 @@ export type PromotionDraft = {
   climbMode: ClimbMode | null;
   startAmount: number | null;
   climbAmount: number | null;
+  carryOver: boolean;
   requirements: { label: string; payout: number | null; appliesOn: string | null }[];
 };
 
@@ -27,8 +28,14 @@ export type PromotionEntryDraft = {
   comment: string;
   playerName: string;
   playerPhone: string;
+  tableLabel: string;
+  seat: string;
   hand: string;
+  handRank: number | null;
+  handHigh: number | null;
+  handLow: number | null;
   settle: Settle | null;
+  paidOn: string | null;
 };
 
 export function parseMoney(value: string) {
@@ -47,6 +54,7 @@ export function parsePromotionDraft(input: {
   climbMode: string;
   startAmount: string;
   climbAmount: string;
+  carryOver?: boolean;
   requirements: { label: string; payout: string; appliesOn: string | null }[];
 }): { ok: true; data: PromotionDraft } | { ok: false; error: "invalid" } {
   const name = input.name.trim();
@@ -73,6 +81,7 @@ export function parsePromotionDraft(input: {
         climbMode: null,
         startAmount: null,
         climbAmount: null,
+        carryOver: input.carryOver === true,
         requirements: [{ label, payout, appliesOn: null }],
       },
     };
@@ -97,6 +106,7 @@ export function parsePromotionDraft(input: {
         climbMode: null,
         startAmount: null,
         climbAmount: null,
+        carryOver: false,
         requirements,
       },
     };
@@ -120,6 +130,7 @@ export function parsePromotionDraft(input: {
         climbMode: "steady",
         startAmount,
         climbAmount,
+        carryOver: false,
         requirements: [{ label, payout: null, appliesOn: null }],
       },
     };
@@ -143,6 +154,7 @@ export function parsePromotionDraft(input: {
       climbMode: "daily",
       startAmount,
       climbAmount,
+      carryOver: false,
       requirements,
     },
   };
@@ -158,8 +170,14 @@ export function parsePromotionEntryDraft(input: {
   kind?: string;
   playerName?: string;
   playerPhone?: string;
+  tableLabel?: string;
+  seat?: string;
   hand?: string;
+  handRank?: number | null;
+  handHigh?: number | null;
+  handLow?: number | null;
   settle?: string;
+  paidOn?: string;
 }): { ok: true; data: PromotionEntryDraft } | { ok: false; error: "invalid" } {
   const date = input.date.trim();
   const time = input.time.trim();
@@ -172,10 +190,20 @@ export function parsePromotionEntryDraft(input: {
   if (input.kind === "besthand") {
     const playerName = input.playerName?.trim() ?? "";
     const playerPhone = input.playerPhone?.trim() ?? "";
+    const tableLabel = input.tableLabel?.trim() ?? "";
+    const seat = input.seat?.trim() ?? "";
     const hand = input.hand?.trim() ?? "";
-    const settle = input.settle === "tonight" || input.settle === "call" || input.settle === "settled" ? input.settle : null;
-    if (!settle || playerName.length < 1 || playerName.length > 80 || hand.length < 1 || hand.length > 120) return { ok: false, error: "invalid" };
-    if (playerPhone.length > 40 || (settle === "call" && playerPhone.length < 1)) return { ok: false, error: "invalid" };
+    const settle = input.settle === "tonight" || input.settle === "call" || input.settle === "called" || input.settle === "settled" ? input.settle : null;
+    const paidOn = input.paidOn?.trim() ?? "";
+    const handRank = whole(input.handRank);
+    const handHigh = whole(input.handHigh);
+    const handLow = whole(input.handLow);
+    if (playerName.length < 1 || playerName.length > 80 || hand.length < 1 || hand.length > 120) return { ok: false, error: "invalid" };
+    if (playerPhone.length > 40 || tableLabel.length > 20 || seat.length > 20) return { ok: false, error: "invalid" };
+    if (!validHand(handRank, handHigh, handLow)) return { ok: false, error: "invalid" };
+    if ((settle === "call" || settle === "called" || settle === "settled") && playerPhone.length < 1) return { ok: false, error: "invalid" };
+    if (settle === "settled" && (!DATE.test(paidOn) || paidOn < date)) return { ok: false, error: "invalid" };
+    const paid = settle === "tonight" ? date : settle === "settled" ? paidOn : null;
     return {
       ok: true,
       data: {
@@ -183,12 +211,18 @@ export function parsePromotionEntryDraft(input: {
         date,
         time,
         requirementId: input.requirementId,
-        won: settle !== "call",
+        won: paid !== null,
         comment,
         playerName,
         playerPhone,
+        tableLabel,
+        seat,
         hand,
+        handRank,
+        handHigh,
+        handLow,
         settle,
+        paidOn: paid,
       },
     };
   }
@@ -204,8 +238,19 @@ export function parsePromotionEntryDraft(input: {
       comment,
       playerName: "",
       playerPhone: "",
+      tableLabel: "",
+      seat: "",
       hand: "",
+      handRank: null,
+      handHigh: null,
+      handLow: null,
       settle: null,
+      paidOn: null,
     },
   };
+}
+
+function whole(value: number | null | undefined) {
+  if (value === null || value === undefined) return null;
+  return Number.isInteger(value) ? value : null;
 }

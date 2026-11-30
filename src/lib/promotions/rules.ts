@@ -1,7 +1,11 @@
 export const PROMOTION_SPAN_DAYS = 62;
 
 export type PromotionKind = "instant" | "cumulative" | "besthand";
-export type Settle = "tonight" | "call" | "settled";
+export type Settle = "tonight" | "call" | "called" | "settled";
+
+export const HAND_RANKS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] as const;
+export const QUALIFYING_RANK = 8;
+export const CARD_RANKS = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2] as const;
 export type ClimbMode = "steady" | "daily";
 
 export type PromotionRequirement = {
@@ -21,6 +25,7 @@ export type PromotionRecord = {
   climbMode: ClimbMode | null;
   startAmount: number | null;
   climbAmount: number | null;
+  carryOver: boolean;
   requirements: PromotionRequirement[];
 };
 
@@ -34,9 +39,21 @@ export type PromotionEntryInput = {
   comment: string;
   playerName: string;
   playerPhone: string;
+  tableLabel: string;
+  seat: string;
   hand: string;
+  handRank: number | null;
+  handHigh: number | null;
+  handLow: number | null;
   settle: Settle | null;
+  paidOn: string | null;
   createdAt: string;
+};
+
+export type PromotionDay = {
+  promotionId: string;
+  date: string;
+  closed: boolean;
 };
 
 export type PricedPromotionEntry = PromotionEntryInput & {
@@ -66,7 +83,11 @@ export type CumulativeStats = {
 export type BestHandStats = {
   kind: "besthand";
   prize: number;
+  opening: number;
+  climb: number;
   toCall: number;
+  called: number;
+  unpaid: number;
   paidTonight: number;
   paidLater: number;
   totalPaid: number;
@@ -115,11 +136,140 @@ export function cumulativePrize(promotion: PromotionRecord, entries: readonly Pr
   return roundMoney(prize);
 }
 
-export function pricePromotion(promotion: PromotionRecord, entries: readonly PromotionEntryInput[]): PricedPromotionEntry[] {
+export function bestHandOpening(promotion: PromotionRecord) {
+  return roundMoney(promotion.requirements[0]?.payout ?? 0);
+}
+
+export function bestHandPrize(
+  promotion: PromotionRecord,
+  entries: readonly PromotionEntryInput[],
+  days: readonly PromotionDay[],
+  date: string,
+  asOf: string,
+) {
+  const opening = bestHandOpening(promotion);
+  if (promotion.kind !== "besthand" || date <= promotion.startsOn) return opening;
+  let prize = opening;
+  let cursor = promotion.startsOn;
+  while (cursor < date && cursor <= promotion.endsOn) {
+    const effect = jackpotEffect(promotion.id, entries, days, cursor);
+    if (effect === "win") prize = opening;
+    else if (effect === "miss" && promotion.carryOver) prize = roundMoney(prize + opening);
+    cursor = addDays(cursor, 1);
+  }
+  return prize;
+}
+
+export type BestHandCarry = {
+  prize: number;
+  opening: number;
+  nights: number;
+  resetOn: string | null;
+};
+
+export function bestHandCarry(
+  promotion: PromotionRecord,
+  entries: readonly PromotionEntryInput[],
+  days: readonly PromotionDay[],
+  date: string,
+): BestHandCarry {
+  const opening = bestHandOpening(promotion);
+  const prize = bestHandPrize(promotion, entries, days, date, date);
+  let nights = 0;
+  let resetOn: string | null = null;
+  if (promotion.kind === "besthand" && date > promotion.startsOn) {
+    let cursor = addDays(date, -1);
+    while (cursor >= promotion.startsOn) {
+      const effect = jackpotEffect(promotion.id, entries, days, cursor);
+      if (effect === "win") {
+        resetOn = cursor;
+        break;
+      }
+      if (effect === "miss") nights += 1;
+      cursor = addDays(cursor, -1);
+    }
+  }
+  return { prize, opening, nights, resetOn };
+}
+
+export function openQualifierDate(
+  promotion: PromotionRecord,
+  entries: readonly PromotionEntryInput[],
+  days: readonly PromotionDay[],
+  asOf: string,
+) {
+  let cursor = promotion.startsOn;
+  let open: string | null = null;
+  while (cursor < asOf && cursor <= promotion.endsOn) {
+    const logged = entries.some((entry) => entry.promotionId === promotion.id && entry.date === cursor);
+    if (logged && jackpotEffect(promotion.id, entries, days, cursor) === "open") open = cursor;
+    cursor = addDays(cursor, 1);
+  }
+  return open;
+}
+
+function jackpotEffect(
+  promotionId: string,
+  entries: readonly PromotionEntryInput[],
+  days: readonly PromotionDay[],
+  date: string,
+): "win" | "miss" | "open" {
+  const mine = entries.filter((entry) => entry.promotionId === promotionId && entry.date === date);
+  const closed = dayIsClosed(days, entries, promotionId, date);
+  const ranked = mine.some((entry) => entry.handRank !== null);
+  const quads = mine.some((entry) => (entry.handRank ?? 0) >= QUALIFYING_RANK);
+  const legacyWin = !ranked && mine.some((entry) => entry.won || entry.settle !== null);
+  if (closed && (quads || legacyWin)) return "win";
+  if (closed) return "miss";
+  return "open";
+}
+
+function bestHandAmount(
+  promotion: PromotionRecord,
+  entries: readonly PromotionEntryInput[],
+  entry: PromotionEntryInput,
+  context: PriceContext,
+) {
+  const asOf = context.asOf ?? promotion.startsOn;
+  const days = context.days ?? [];
+  if (jackpotEffect(promotion.id, entries, days, entry.date) !== "win") return 0;
+  const prize = bestHandPrize(promotion, entries, days, entry.date, asOf);
+  const today = entries.filter((item) => item.date === entry.date);
+  if (today.some((item) => item.handRank !== null)) {
+    const winners = winningHands(today).filter((item) => (item.handRank ?? 0) >= QUALIFYING_RANK);
+    return winners.some((item) => item.id === entry.id) ? prize : 0;
+  }
+  return entry.won || entry.settle ? prize : 0;
+}
+
+export function unpaidHands(entries: readonly PromotionEntryInput[]) {
+  return entries
+    .filter((entry) => entry.settle === "call" || entry.settle === "called")
+    .sort((left, right) => left.date.localeCompare(right.date) || left.time.localeCompare(right.time) || left.createdAt.localeCompare(right.createdAt));
+}
+
+export type PriceContext = {
+  days?: readonly PromotionDay[];
+  asOf?: string;
+};
+
+export function pricePromotion(
+  promotion: PromotionRecord,
+  entries: readonly PromotionEntryInput[],
+  context: PriceContext = {},
+): PricedPromotionEntry[] {
   const mine = entries.filter((entry) => entry.promotionId === promotion.id);
   return mine.map((entry) => {
-    if (promotion.kind === "instant" || promotion.kind === "besthand") {
-      const requirement = promotion.requirements.find((item) => item.id === entry.requirementId) ?? (promotion.kind === "besthand" ? promotion.requirements[0] : undefined);
+    if (promotion.kind === "besthand") {
+      const requirement = promotion.requirements.find((item) => item.id === entry.requirementId) ?? promotion.requirements[0];
+      return {
+        ...entry,
+        amount: bestHandAmount(promotion, mine, entry, context),
+        requirement: requirement?.label ?? "",
+      };
+    }
+    if (promotion.kind === "instant") {
+      const requirement = promotion.requirements.find((item) => item.id === entry.requirementId);
       return {
         ...entry,
         amount: roundMoney(requirement?.payout ?? 0),
@@ -153,6 +303,7 @@ export function promotionTrend(
   promotion: PromotionRecord,
   entries: readonly PromotionEntryInput[],
   today: string,
+  closedDays: readonly PromotionDay[] = [],
 ): PromotionPoint[] {
   const end = today < promotion.endsOn ? today : promotion.endsOn;
   if (end < promotion.startsOn) return [];
@@ -160,7 +311,7 @@ export function promotionTrend(
   if (promotion.kind === "cumulative") {
     return days.map((date) => ({ date, amount: cumulativePrize(promotion, entries, date) }));
   }
-  const priced = pricePromotion(promotion, entries);
+  const priced = pricePromotion(promotion, entries, { days: closedDays, asOf: end });
   let running = 0;
   return days.map((date) => {
     const day = priced.filter((entry) => entry.date === date && (promotion.kind === "instant" || entry.won));
@@ -173,9 +324,10 @@ export function promotionInsights(
   promotion: PromotionRecord,
   entries: readonly PromotionEntryInput[],
   today: string,
+  days: readonly PromotionDay[] = [],
 ): PromotionInsights {
-  const priced = pricePromotion(promotion, entries);
-  const trend = promotionTrend(promotion, entries, today);
+  const priced = pricePromotion(promotion, entries, { days, asOf: today });
+  const trend = promotionTrend(promotion, entries, today, days);
   const loggedDays = new Set(priced.map((entry) => entry.date)).size;
   if (promotion.kind === "instant") {
     const ordered = orderPromotionEntries(priced);
@@ -261,16 +413,23 @@ export function promotionStats(
   promotion: PromotionRecord,
   entries: readonly PromotionEntryInput[],
   today: string,
+  days: readonly PromotionDay[] = [],
 ): InstantStats | CumulativeStats | BestHandStats {
-  const priced = pricePromotion(promotion, entries);
+  const priced = pricePromotion(promotion, entries, { days, asOf: today });
   if (promotion.kind === "besthand") {
     const ordered = orderPromotionEntries(priced);
-    const latest = ordered[0];
+    const latest = ordered.find((entry) => entry.amount > 0);
     const paid = priced.filter((entry) => entry.won);
+    const toCall = priced.filter((entry) => entry.settle === "call").length;
+    const called = priced.filter((entry) => entry.settle === "called").length;
     return {
       kind: "besthand",
-      prize: roundMoney(promotion.requirements[0]?.payout ?? 0),
-      toCall: priced.filter((entry) => entry.settle === "call").length,
+      prize: bestHandPrize(promotion, entries, days, today < promotion.startsOn ? promotion.startsOn : today > promotion.endsOn ? promotion.endsOn : today, today),
+      opening: bestHandOpening(promotion),
+      climb: roundMoney(promotion.climbAmount ?? 0),
+      toCall,
+      called,
+      unpaid: toCall + called,
       paidTonight: priced.filter((entry) => entry.settle === "tonight").length,
       paidLater: priced.filter((entry) => entry.settle === "settled").length,
       totalPaid: roundMoney(paid.reduce((sum, entry) => sum + entry.amount, 0)),
@@ -330,6 +489,52 @@ function wonDates(promotion: PromotionRecord, entries: readonly PromotionEntryIn
       )
       .map((entry) => entry.date),
   );
+}
+
+export function handCards(rank: number | null): 0 | 1 | 2 {
+  if (rank === 10) return 0;
+  if (rank === 7 || rank === 3) return 2;
+  if (rank === null) return 0;
+  return 1;
+}
+
+export function cardLabel(rank: number) {
+  if (rank === 14) return "A";
+  if (rank === 13) return "K";
+  if (rank === 12) return "Q";
+  if (rank === 11) return "J";
+  return String(rank);
+}
+
+export function validHand(rank: number | null, high: number | null, low: number | null) {
+  if (rank === null) return high === null && low === null;
+  if (!HAND_RANKS.includes(rank as (typeof HAND_RANKS)[number])) return false;
+  const card = (value: number | null) => value !== null && CARD_RANKS.includes(value as (typeof CARD_RANKS)[number]);
+  if (rank === 10) return high === null && low === null;
+  if (rank === 7) return card(high) && card(low) && high !== low;
+  if (rank === 3) return card(high) && card(low) && (high ?? 0) > (low ?? 0);
+  return card(high) && low === null;
+}
+
+export function handScore(hand: { handRank: number | null; handHigh: number | null; handLow: number | null }) {
+  if (!hand.handRank) return null;
+  return hand.handRank * 10000 + (hand.handHigh ?? 0) * 100 + (hand.handLow ?? 0);
+}
+
+export function winningHands<T extends { handRank: number | null; handHigh: number | null; handLow: number | null }>(entries: readonly T[]) {
+  let best = 0;
+  for (const entry of entries) {
+    const score = handScore(entry);
+    if (score !== null && score > best) best = score;
+  }
+  if (best === 0) return [];
+  return entries.filter((entry) => handScore(entry) === best);
+}
+
+export function dayIsClosed(days: readonly PromotionDay[], entries: readonly Pick<PromotionEntryInput, "promotionId" | "date" | "settle">[], promotionId: string, date: string) {
+  const day = days.find((item) => item.promotionId === promotionId && item.date === date);
+  if (day) return day.closed;
+  return entries.some((entry) => entry.promotionId === promotionId && entry.date === date && entry.settle !== null);
 }
 
 export function callsWaiting(entries: readonly PromotionEntryInput[]) {

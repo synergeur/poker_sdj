@@ -55,11 +55,11 @@ export function TimeField({
   function openPanel() {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.max(rect.width, 280);
+    const width = Math.min(Math.max(rect.width, 280), window.innerWidth - 16);
     const panelHeight = 280;
     const below = window.innerHeight - rect.bottom;
     const top = below < panelHeight && rect.top > below ? rect.top - panelHeight - 8 : rect.bottom + 8;
-    setPlace({ top, left: Math.min(rect.left, window.innerWidth - width - 8), width });
+    setPlace({ top, left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)), width });
     setOpen(true);
   }
 

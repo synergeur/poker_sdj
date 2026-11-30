@@ -2,14 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  bestHandCarry,
+  bestHandPrize,
   callsWaiting,
   cumulativePrize,
+  dayIsClosed,
+  winningHands,
   eachDay,
   monthBounds,
   pricePromotion,
   promotionInsights,
   promotionStats,
   requirementFor,
+  unpaidHands,
   type PromotionEntryInput,
   type PromotionRecord,
 } from "./rules.ts";
@@ -24,6 +29,7 @@ function promo(overrides: Partial<PromotionRecord> = {}): PromotionRecord {
     climbMode: "steady",
     startAmount: 100,
     climbAmount: 50,
+    carryOver: false,
     requirements: [{ id: "req-a", label: "Straight flush", payout: null, appliesOn: null, position: 0 }],
     ...overrides,
   };
@@ -40,8 +46,14 @@ function entry(overrides: Partial<PromotionEntryInput> = {}): PromotionEntryInpu
     comment: "",
     playerName: "",
     playerPhone: "",
+    tableLabel: "",
+    seat: "",
     hand: "",
+    handRank: null,
+    handHigh: null,
+    handLow: null,
     settle: null,
+    paidOn: null,
     createdAt: "2026-12-01T19:30:00.000Z",
     ...overrides,
   };
@@ -154,6 +166,7 @@ test("a best hand paid tonight is closed, and a player who left stays on the cal
       playerPhone: "",
       hand: "Flush",
       settle: "tonight",
+      paidOn: "2026-12-01",
     }),
     entry({
       id: "left",
@@ -165,22 +178,155 @@ test("a best hand paid tonight is closed, and a player who left stays on the cal
       playerPhone: "5145550101",
       hand: "Quads",
       settle: "call",
+      paidOn: null,
+    }),
+    entry({
+      id: "tie",
+      promotionId: "hand",
+      requirementId: "prize",
+      date: "2026-12-02",
+      time: "23:50",
+      won: false,
+      playerName: "Lucie",
+      playerPhone: "5145550199",
+      hand: "Quads",
+      settle: "call",
+      paidOn: null,
     }),
   ];
   const stats = promotionStats(promotion, entries, "2026-12-02");
   assert.equal(stats.kind, "besthand");
   if (stats.kind !== "besthand") return;
-  assert.equal(stats.toCall, 1);
+  assert.equal(stats.toCall, 2);
+  assert.equal(stats.called, 0);
   assert.equal(stats.paidTonight, 1);
   assert.equal(stats.totalPaid, 100);
-  assert.equal(stats.lastPlayer, "Marie");
+  assert.equal(stats.lastPlayer, "Lucie");
   const insights = promotionInsights(promotion, entries, "2026-12-02");
   assert.equal(insights.totalPaid, 100);
-  assert.deepEqual(callsWaiting(entries).map((item) => item.playerName), ["Marie"]);
+  assert.deepEqual(callsWaiting(entries).map((item) => item.playerName), ["Marie", "Lucie"]);
   assert.deepEqual(
     insights.trend.map((point) => point.amount),
     [100, 100],
   );
+});
+
+test("a night without four of a kind carries the prize, and unpaid calls stay listed", () => {
+  const promotion = promo({
+    id: "hand",
+    kind: "besthand",
+    climbMode: null,
+    startAmount: null,
+    climbAmount: 50,
+    carryOver: true,
+    startsOn: "2026-12-01",
+    endsOn: "2026-12-03",
+    requirements: [{ id: "prize", label: "Best hand", payout: 100, appliesOn: null, position: 0 }],
+  });
+  const entries = [
+    entry({ id: "flush", promotionId: "hand", date: "2026-12-01", handRank: 6, handHigh: 14, playerName: "Luc" }),
+    entry({ id: "quads", promotionId: "hand", date: "2026-12-02", handRank: 8, handHigh: 14, playerName: "Marie", playerPhone: "5145550101", settle: "call" }),
+    entry({ id: "called", promotionId: "hand", date: "2026-12-02", time: "23:10", handRank: 8, handHigh: 13, playerName: "Marc", playerPhone: "5145550102", settle: "called" }),
+  ];
+  const days = [
+    { promotionId: "hand", date: "2026-12-01", closed: true },
+    { promotionId: "hand", date: "2026-12-02", closed: true },
+  ];
+  assert.equal(bestHandPrize(promotion, entries, days, "2026-12-02", "2026-12-02"), 200);
+  const priced = pricePromotion(promotion, entries, { days, asOf: "2026-12-02" });
+  assert.equal(priced.find((item) => item.id === "flush")?.amount, 0);
+  assert.equal(priced.find((item) => item.id === "quads")?.amount, 200);
+  assert.equal(priced.find((item) => item.id === "called")?.amount, 0);
+  assert.deepEqual(
+    unpaidHands(entries).map((item) => item.playerName),
+    ["Marie", "Marc"],
+  );
+});
+
+test("each closed night without four of a kind adds the prize again", () => {
+  const promotion = promo({
+    id: "hand",
+    kind: "besthand",
+    climbMode: null,
+    startAmount: null,
+    climbAmount: 50,
+    carryOver: true,
+    startsOn: "2026-12-01",
+    endsOn: "2026-12-06",
+    requirements: [{ id: "prize", label: "Best hand", payout: 100, appliesOn: null, position: 0 }],
+  });
+  const entries = [
+    entry({ id: "flush", promotionId: "hand", date: "2026-12-01", handRank: 6, handHigh: 14 }),
+    entry({ id: "quads", promotionId: "hand", date: "2026-12-04", handRank: 8, handHigh: 14, playerName: "Marie", won: true, settle: "tonight", paidOn: "2026-12-04" }),
+  ];
+  const days = [1, 2, 3, 4].map((day) => ({ promotionId: "hand", date: `2026-12-0${day}`, closed: true }));
+  assert.equal(bestHandPrize(promotion, entries, days, "2026-12-01", "2026-12-04"), 100);
+  assert.equal(bestHandPrize(promotion, entries, days, "2026-12-02", "2026-12-04"), 200);
+  assert.equal(bestHandPrize(promotion, entries, days, "2026-12-04", "2026-12-04"), 400);
+  const beforeWin = bestHandCarry(promotion, entries, days, "2026-12-04");
+  assert.equal(beforeWin.nights, 3);
+  assert.equal(beforeWin.prize, 400);
+  assert.equal(beforeWin.resetOn, null);
+  assert.equal(bestHandPrize(promotion, entries, days, "2026-12-05", "2026-12-05"), 100);
+  const afterWin = bestHandCarry(promotion, entries, days, "2026-12-05");
+  assert.equal(afterWin.nights, 0);
+  assert.equal(afterWin.resetOn, "2026-12-04");
+  assert.equal(pricePromotion(promotion, entries, { days, asOf: "2026-12-05" }).find((item) => item.id === "quads")?.amount, 400);
+  assert.equal(promotionInsights(promotion, entries, "2026-12-05", days).totalPaid, 400);
+});
+
+test("an open night does not add to the carry and does not reset it", () => {
+  const promotion = promo({
+    id: "hand",
+    kind: "besthand",
+    climbMode: null,
+    startAmount: null,
+    climbAmount: 50,
+    carryOver: true,
+    startsOn: "2026-12-01",
+    endsOn: "2026-12-04",
+    requirements: [{ id: "prize", label: "Best hand", payout: 100, appliesOn: null, position: 0 }],
+  });
+  const days = [
+    { promotionId: "hand", date: "2026-12-01", closed: true },
+    { promotionId: "hand", date: "2026-12-03", closed: true },
+  ];
+  assert.equal(bestHandPrize(promotion, [], days, "2026-12-04", "2026-12-04"), 300);
+  assert.equal(bestHandCarry(promotion, [], days, "2026-12-04").nights, 2);
+});
+
+test("a best hand without carry keeps the same prize", () => {
+  const promotion = promo({
+    id: "hand",
+    kind: "besthand",
+    climbMode: null,
+    startAmount: null,
+    climbAmount: null,
+    carryOver: false,
+    startsOn: "2026-12-01",
+    endsOn: "2026-12-02",
+    requirements: [{ id: "prize", label: "Best hand", payout: 300, appliesOn: null, position: 0 }],
+  });
+  const days = [{ promotionId: "hand", date: "2026-12-01", closed: true }];
+  assert.equal(bestHandPrize(promotion, [], days, "2026-12-01", "2026-12-02"), 300);
+  assert.equal(bestHandPrize(promotion, [], days, "2026-12-02", "2026-12-02"), 300);
+});
+
+test("the highest hand of the day wins, and an identical hand is shared", () => {
+  const hands = [
+    entry({ id: "flush", handRank: 6, handHigh: 14 }),
+    entry({ id: "aces", handRank: 8, handHigh: 14, playerName: "Luc" }),
+    entry({ id: "kings", handRank: 8, handHigh: 13, playerName: "Marc" }),
+    entry({ id: "tie", handRank: 8, handHigh: 14, playerName: "Marie" }),
+  ];
+  assert.deepEqual(
+    winningHands(hands).map((hand) => hand.id),
+    ["aces", "tie"],
+  );
+  assert.equal(dayIsClosed([], hands, "a", "2026-12-01"), false);
+  assert.equal(dayIsClosed([{ promotionId: "a", date: "2026-12-01", closed: true }], hands, "a", "2026-12-01"), true);
+  assert.equal(dayIsClosed([], [entry({ settle: "call" })], "a", "2026-12-01"), true);
+  assert.equal(dayIsClosed([{ promotionId: "a", date: "2026-12-01", closed: false }], [entry({ settle: "call" })], "a", "2026-12-01"), false);
 });
 
 test("the default promotion dates are the current month", () => {

@@ -74,12 +74,18 @@ test("a best hand keeps one prize, and a call needs a phone", () => {
     ...base,
     name: "Best hand",
     kind: "besthand",
+    climbAmount: "50",
     requirements: [{ label: "Best hand", payout: "100", appliesOn: null }],
   });
   assert.equal(parsed.ok, true);
   if (!parsed.ok) return;
   assert.equal(parsed.data.kind, "besthand");
   assert.equal(parsed.data.requirements[0]?.payout, 100);
+  assert.equal(parsed.data.climbAmount, null);
+  assert.equal(parsed.data.carryOver, false);
+  const carrying = parsePromotionDraft({ ...base, name: "Best hand", kind: "besthand", carryOver: true, requirements: [{ label: "Best hand", payout: "300", appliesOn: null }] });
+  assert.equal(carrying.ok, true);
+  if (carrying.ok) assert.equal(carrying.data.carryOver, true);
 
   const line = {
     promotionId: "28ee1b57-d15c-46fa-8e12-7fc454fa1678",
@@ -100,10 +106,27 @@ test("a best hand keeps one prize, and a call needs a phone", () => {
   if (!ready.ok) return;
   assert.equal(ready.data.won, false);
   assert.equal(ready.data.settle, "call");
+  assert.equal(ready.data.paidOn, null);
   const paid = parsePromotionEntryDraft({ ...line, settle: "tonight", playerPhone: "" });
   assert.equal(paid.ok, true);
   if (!paid.ok) return;
   assert.equal(paid.data.won, true);
+  assert.equal(paid.data.paidOn, "2026-12-01");
+  const called = parsePromotionEntryDraft({ ...line, playerPhone: "5145550101", settle: "called" });
+  assert.equal(called.ok, true);
+  if (!called.ok) return;
+  assert.equal(called.data.paidOn, null);
+  const later = parsePromotionEntryDraft({ ...line, playerPhone: "5145550101", settle: "settled", paidOn: "2026-12-03" });
+  assert.equal(later.ok, true);
+  if (!later.ok) return;
+  assert.equal(later.data.paidOn, "2026-12-03");
+  assert.equal(later.data.won, true);
+  const logged = parsePromotionEntryDraft({ ...line, settle: "", handRank: 8, handHigh: 14, hand: "Quads, A" });
+  assert.equal(logged.ok, true);
+  if (!logged.ok) return;
+  assert.equal(logged.data.settle, null);
+  assert.equal(logged.data.won, false);
+  assert.equal(logged.data.handRank, 8);
 });
 
 test("a log line needs a promotion, a requirement, and a time", () => {

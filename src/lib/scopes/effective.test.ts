@@ -10,14 +10,27 @@ import {
   EMPLOYEES,
   hasEffectiveScope,
   hasScopeManager,
-  PROMOTIONS,
+  PROMOTIONS_BACK_EDIT,
+  PROMOTIONS_ENTRIES,
+  PROMOTIONS_STATS,
   SCHEDULE,
   SCOPE_MANAGER,
 } from "./effective.ts";
 
 test("the main account keeps every scope", () => {
   const scopes = effectiveScopes({ isOwner: true, roleScopes: [], extraScopes: [] });
-  assert.deepEqual(scopes, [ACCOUNTS, BADBEAT_ENTRY, BADBEAT_STATS, CASHIER, EMPLOYEES, PROMOTIONS, SCHEDULE, SCOPE_MANAGER]);
+  assert.deepEqual(scopes, [
+    ACCOUNTS,
+    BADBEAT_ENTRY,
+    BADBEAT_STATS,
+    CASHIER,
+    EMPLOYEES,
+    PROMOTIONS_BACK_EDIT,
+    PROMOTIONS_ENTRIES,
+    PROMOTIONS_STATS,
+    SCHEDULE,
+    SCOPE_MANAGER,
+  ]);
   assert.equal(hasScopeManager({ isOwner: true, roleScopes: [], extraScopes: [] }), true);
   assert.equal(hasEffectiveScope({ isOwner: true, roleScopes: [], extraScopes: [] }, ACCOUNTS), true);
   assert.equal(hasEffectiveScope({ isOwner: true, roleScopes: [], extraScopes: [] }, EMPLOYEES), true);
@@ -45,6 +58,24 @@ test("employee records do not open account creation or the scope manager", () =>
   assert.equal(hasEffectiveScope({ isOwner: false, roleScopes: [EMPLOYEES], extraScopes: [] }, ACCOUNTS), false);
   assert.equal(hasScopeManager({ isOwner: false, roleScopes: [EMPLOYEES], extraScopes: [] }), false);
   assert.equal(hasEffectiveScope({ isOwner: false, roleScopes: [], extraScopes: [EMPLOYEES] }, EMPLOYEES), true);
+});
+
+test("promotion entries open the page, and stats and back-edit stay separate", () => {
+  assert.equal(hasEffectiveScope({ isOwner: true, roleScopes: [], extraScopes: [] }, PROMOTIONS_ENTRIES), true);
+  assert.equal(hasEffectiveScope({ isOwner: true, roleScopes: [], extraScopes: [] }, PROMOTIONS_STATS), true);
+  assert.equal(hasEffectiveScope({ isOwner: true, roleScopes: [], extraScopes: [] }, PROMOTIONS_BACK_EDIT), true);
+  assert.equal(
+    hasEffectiveScope({ isOwner: false, roleScopes: [PROMOTIONS_ENTRIES], extraScopes: [] }, PROMOTIONS_STATS),
+    false,
+  );
+  assert.equal(
+    hasEffectiveScope({ isOwner: false, roleScopes: [PROMOTIONS_ENTRIES], extraScopes: [] }, PROMOTIONS_BACK_EDIT),
+    false,
+  );
+  assert.equal(
+    hasEffectiveScope({ isOwner: false, roleScopes: [PROMOTIONS_STATS], extraScopes: [] }, PROMOTIONS_ENTRIES),
+    false,
+  );
 });
 
 test("bad beat entry and bad beat stats stay separate", () => {

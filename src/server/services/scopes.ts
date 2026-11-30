@@ -3,7 +3,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { accountEmail } from "@/lib/auth/account-email";
-import { ACCOUNTS, BADBEAT_ENTRY, BADBEAT_STATS, EMPLOYEES, hasEffectiveScope, PROMOTIONS, SCHEDULE, SCOPE_MANAGER } from "@/lib/scopes/effective";
+import { ACCOUNTS, BADBEAT_ENTRY, BADBEAT_STATS, EMPLOYEES, hasEffectiveScope, PROMOTIONS_BACK_EDIT, PROMOTIONS_ENTRIES, PROMOTIONS_STATS, SCHEDULE, SCOPE_MANAGER } from "@/lib/scopes/effective";
 import type { ScopeFormError } from "@/lib/scopes/validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -98,6 +98,8 @@ export async function navigationAccess(slug: string): Promise<{
   badbeatEntry: boolean;
   badbeatStats: boolean;
   promotions: boolean;
+  promotionsStats: boolean;
+  promotionsBackEdit: boolean;
   schedule: boolean;
   self: boolean;
 }> {
@@ -108,6 +110,8 @@ export async function navigationAccess(slug: string): Promise<{
     badbeatEntry: false,
     badbeatStats: false,
     promotions: false,
+    promotionsStats: false,
+    promotionsBackEdit: false,
     schedule: false,
     self: false,
   };
@@ -122,6 +126,8 @@ export async function navigationAccess(slug: string): Promise<{
         badbeatEntry: true,
         badbeatStats: true,
         promotions: true,
+        promotionsStats: true,
+        promotionsBackEdit: true,
         schedule: true,
         self: false,
       };
@@ -137,7 +143,9 @@ export async function navigationAccess(slug: string): Promise<{
       employees: hasEffectiveScope(held, EMPLOYEES),
       badbeatEntry: hasEffectiveScope(held, BADBEAT_ENTRY),
       badbeatStats: hasEffectiveScope(held, BADBEAT_STATS),
-      promotions: hasEffectiveScope(held, PROMOTIONS),
+      promotions: hasEffectiveScope(held, PROMOTIONS_ENTRIES),
+      promotionsStats: hasEffectiveScope(held, PROMOTIONS_STATS),
+      promotionsBackEdit: hasEffectiveScope(held, PROMOTIONS_BACK_EDIT),
       schedule: hasEffectiveScope(held, SCHEDULE),
       self: true,
     };
