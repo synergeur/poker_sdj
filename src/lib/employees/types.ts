@@ -48,6 +48,8 @@ export type EmployeeCopy = {
   deniedBody: string;
   selfDeniedTitle: string;
   selfDeniedBody: string;
+  infoDeniedTitle: string;
+  infoDeniedBody: string;
   seeAccount: string;
   saved: string;
   notProvided: string;

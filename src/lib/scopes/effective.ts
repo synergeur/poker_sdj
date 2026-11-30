@@ -5,6 +5,9 @@ export const BADBEAT_ENTRY = "badbeat_entry";
 export const BADBEAT_STATS = "badbeat_stats";
 export const SCHEDULE = "schedule";
 export const CASHIER = "cashier";
+export const IN_DEV = "in_dev";
+export const MY_INFORMATION = "my_information";
+export const OVERVIEW = "overview";
 export const PROMOTIONS_ENTRIES = "promotions_entries";
 export const PROMOTIONS_STATS = "promotions_stats";
 export const PROMOTIONS_BACK_EDIT = "promotions_back_edit";
@@ -15,6 +18,9 @@ const OWNER_SCOPES = [
   BADBEAT_STATS,
   CASHIER,
   EMPLOYEES,
+  IN_DEV,
+  MY_INFORMATION,
+  OVERVIEW,
   PROMOTIONS_BACK_EDIT,
   PROMOTIONS_ENTRIES,
   PROMOTIONS_STATS,

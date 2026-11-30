@@ -28,6 +28,8 @@ export type NavId =
 
 export type NavAccess = {
   self: boolean;
+  overview: boolean;
+  inDev: boolean;
   employees: boolean;
   badbeat: boolean;
   promotions: boolean;
@@ -88,6 +90,8 @@ export function shellNav(
   current: NavId,
   access: {
     self: boolean;
+    overview: boolean;
+    inDev: boolean;
     employees: boolean;
     badbeatEntry: boolean;
     badbeatStats: boolean;
@@ -101,6 +105,8 @@ export function shellNav(
     current,
     access: {
       self: access.self,
+      overview: access.overview,
+      inDev: access.inDev,
       employees: access.employees,
       badbeat: access.badbeatEntry || access.badbeatStats,
       promotions: access.promotions,
@@ -116,7 +122,7 @@ export function buildOrganizationNav(input: {
   access: NavAccess;
   labels: NavLabels;
   showDev?: boolean;
-}): { overview: NavItem; sections: NavSection[] } {
+}): { overview: NavItem | null; sections: NavSection[] } {
   const item = (id: Exclude<NavId, "overview">, href: string, visible = true): NavItem | null => {
     if (!visible) return null;
     const dev = DEV.has(id);
@@ -129,7 +135,7 @@ export function buildOrganizationNav(input: {
     };
   };
 
-  const showDev = input.showDev ?? false;
+  const showDev = (input.showDev ?? false) && input.access.inDev;
   const sections: Array<{ id: keyof NavLabels["groups"]; items: Array<NavItem | null> }> = [
     {
       id: "me",
@@ -178,13 +184,15 @@ export function buildOrganizationNav(input: {
   ];
 
   return {
-    overview: {
-      id: "overview",
-      href: "/home",
-      label: input.labels.overview,
-      dev: false,
-      current: input.current === "overview",
-    },
+    overview: input.access.overview
+      ? {
+          id: "overview",
+          href: "/home",
+          label: input.labels.overview,
+          dev: false,
+          current: input.current === "overview",
+        }
+      : null,
     sections: sections
       .map((section) => ({
         id: section.id,

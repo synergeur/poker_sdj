@@ -3,7 +3,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { accountEmail } from "@/lib/auth/account-email";
-import { ACCOUNTS, BADBEAT_ENTRY, BADBEAT_STATS, EMPLOYEES, hasEffectiveScope, PROMOTIONS_BACK_EDIT, PROMOTIONS_ENTRIES, PROMOTIONS_STATS, SCHEDULE, SCOPE_MANAGER } from "@/lib/scopes/effective";
+import { ACCOUNTS, BADBEAT_ENTRY, BADBEAT_STATS, EMPLOYEES, hasEffectiveScope, IN_DEV, MY_INFORMATION, OVERVIEW, PROMOTIONS_BACK_EDIT, PROMOTIONS_ENTRIES, PROMOTIONS_STATS, SCHEDULE, SCOPE_MANAGER } from "@/lib/scopes/effective";
 import type { ScopeFormError } from "@/lib/scopes/validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -102,6 +102,8 @@ export async function navigationAccess(slug: string): Promise<{
   promotionsBackEdit: boolean;
   schedule: boolean;
   self: boolean;
+  overview: boolean;
+  inDev: boolean;
 }> {
   const none = {
     accounts: false,
@@ -114,6 +116,8 @@ export async function navigationAccess(slug: string): Promise<{
     promotionsBackEdit: false,
     schedule: false,
     self: false,
+    overview: false,
+    inDev: false,
   };
   try {
     const person = await viewer();
@@ -130,6 +134,8 @@ export async function navigationAccess(slug: string): Promise<{
         promotionsBackEdit: true,
         schedule: true,
         self: false,
+        overview: true,
+        inDev: true,
       };
     }
     const supabase = await createClient();
@@ -147,7 +153,9 @@ export async function navigationAccess(slug: string): Promise<{
       promotionsStats: hasEffectiveScope(held, PROMOTIONS_STATS),
       promotionsBackEdit: hasEffectiveScope(held, PROMOTIONS_BACK_EDIT),
       schedule: hasEffectiveScope(held, SCHEDULE),
-      self: true,
+      self: hasEffectiveScope(held, MY_INFORMATION),
+      overview: hasEffectiveScope(held, OVERVIEW),
+      inDev: hasEffectiveScope(held, IN_DEV),
     };
   } catch {
     return none;

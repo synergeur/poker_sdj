@@ -47,6 +47,8 @@ test("the sidebar follows the workspace groups and sends missing sections to the
     current: "overview",
     access: {
       self: true,
+      overview: true,
+      inDev: true,
       employees: true,
       badbeat: true,
       promotions: true,
@@ -80,11 +82,36 @@ test("the sidebar follows the workspace groups and sends missing sections to the
   assert.equal(menu.sections[4]?.items.find((item) => item.id === "badbeat")?.dev, false);
 });
 
+test("overview, my information, and in dev stay hidden without their scopes", () => {
+  const menu = buildOrganizationNav({
+    current: null,
+    access: {
+      self: false,
+      overview: false,
+      inDev: false,
+      employees: true,
+      badbeat: true,
+      promotions: true,
+      schedule: true,
+      accounts: true,
+      scopes: true,
+    },
+    labels,
+    showDev: true,
+  });
+
+  assert.equal(menu.overview, null);
+  assert.equal(menu.sections.some((section) => section.id === "me"), false);
+  assert.equal(menu.sections.every((section) => section.items.every((item) => !item.dev)), true);
+});
+
 test("red sections stay hidden until the sidebar asks for them", () => {
   const menu = buildOrganizationNav({
     current: "overview",
     access: {
       self: true,
+      overview: true,
+      inDev: true,
       employees: true,
       badbeat: true,
       promotions: true,

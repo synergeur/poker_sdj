@@ -23,6 +23,8 @@
     "menu": "Menu",
     "inDevTitle": "En développement",
     "inDevBody": "Cette section n'est pas encore disponible.",
+    "inDevDeniedTitle": "Aucun accès aux sections en développement",
+    "inDevDeniedBody": "Le compte principal peut donner le périmètre En développement.",
     "showDev": "En développement",
     "groups": {
       "me": "Moi",
@@ -71,7 +73,9 @@
     "today": "Aujourd'hui",
     "latestEvaluation": "Dernière évaluation",
     "latestComment": "Dernier commentaire",
-    "notShared": "Rien n'a été partagé avec vous."
+    "notShared": "Rien n'a été partagé avec vous.",
+    "deniedTitle": "Aucun accès à l'aperçu",
+    "deniedBody": "Le compte principal peut donner le périmètre Aperçu."
   },
   "scopes": {
     "title": "Gestion des périmètres",
@@ -129,7 +133,10 @@
       "cashier": "Caissier",
       "promotions_entries": "Promotions — saisies",
       "promotions_stats": "Promotions — statistiques",
-      "promotions_back_edit": "Promotions — correction"
+      "promotions_back_edit": "Promotions — correction",
+      "overview": "Aperçu",
+      "my_information": "Mes informations",
+      "in_dev": "En développement"
     },
     "errors": {
       "invalid": "Vérifiez le formulaire et réessayez.",
@@ -425,6 +432,8 @@
     "deniedBody": "Le compte principal peut donner les dossiers des employés à un autre compte, par un rôle ou comme périmètre supplémentaire.",
     "selfDeniedTitle": "Aucun dossier employé",
     "selfDeniedBody": "Cette page est réservée à un compte de l'établissement.",
+    "infoDeniedTitle": "Aucun accès à mes informations",
+    "infoDeniedBody": "Le compte principal peut donner mes informations.",
     "seeAccount": "Voir le compte",
     "saved": "Modifications enregistrées.",
     "saving": "Enregistrement…",

@@ -15,6 +15,8 @@ export async function loadEmployeeCopy(): Promise<EmployeeCopy> {
     deniedBody: t("employees.deniedBody"),
     selfDeniedTitle: t("employees.selfDeniedTitle"),
     selfDeniedBody: t("employees.selfDeniedBody"),
+    infoDeniedTitle: t("employees.infoDeniedTitle"),
+    infoDeniedBody: t("employees.infoDeniedBody"),
     seeAccount: t("employees.seeAccount"),
     saved: t("employees.saved"),
     notProvided: t("employees.notProvided"),

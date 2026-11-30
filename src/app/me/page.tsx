@@ -68,6 +68,17 @@ async function MyInformationScreen({
     </OrganizationShell>
   );
 
+  if (!access.self) {
+    return frame(
+      <main className="min-h-0 flex-1 overflow-y-auto p-4">
+        <section className="rounded-2xl border border-rose-300/30 bg-[#141226] p-4">
+          <h2 className="font-display text-lg font-semibold">{copy.infoDeniedTitle}</h2>
+          <p className="mt-2 max-w-2xl text-sm text-violet-100/75">{copy.infoDeniedBody}</p>
+        </section>
+      </main>,
+    );
+  }
+
   if (!loaded.ok) {
     return frame(
       <main className="min-h-0 flex-1 overflow-y-auto p-4">

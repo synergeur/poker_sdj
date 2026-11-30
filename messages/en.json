@@ -23,6 +23,8 @@
     "menu": "Menu",
     "inDevTitle": "In dev",
     "inDevBody": "This section is not available yet.",
+    "inDevDeniedTitle": "No access to sections in development",
+    "inDevDeniedBody": "The main account can grant the In dev scope.",
     "showDev": "In dev",
     "groups": {
       "me": "Me",
@@ -71,7 +73,9 @@
     "today": "Today",
     "latestEvaluation": "Latest evaluation",
     "latestComment": "Latest comment",
-    "notShared": "Nothing has been shared with you."
+    "notShared": "Nothing has been shared with you.",
+    "deniedTitle": "No access to the overview",
+    "deniedBody": "The main account can grant the overview scope."
   },
   "scopes": {
     "title": "Scope manager",
@@ -129,7 +133,10 @@
       "cashier": "Cashier",
       "promotions_entries": "Promotions — entries",
       "promotions_stats": "Promotions — stats",
-      "promotions_back_edit": "Promotions — back-edit"
+      "promotions_back_edit": "Promotions — back-edit",
+      "overview": "Overview",
+      "my_information": "My information",
+      "in_dev": "In dev"
     },
     "errors": {
       "invalid": "Check the form and try again.",
@@ -425,6 +432,8 @@
     "deniedBody": "The main account can grant employee records to another account, through a role or as an extra scope.",
     "selfDeniedTitle": "No employee record",
     "selfDeniedBody": "This page is for an account of the establishment.",
+    "infoDeniedTitle": "No access to my information",
+    "infoDeniedBody": "The main account can grant my information.",
     "seeAccount": "See the account",
     "saved": "Changes saved.",
     "saving": "Saving…",

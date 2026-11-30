@@ -123,7 +123,8 @@ export function OrganizationShell({
       const key = event.key.toLowerCase();
       if (key === "b") {
         event.preventDefault();
-        if (sidebar) setSidebar((current) => !current);
+        const desktop = window.matchMedia("(min-width: 1024px)").matches;
+        if (sidebar || desktop) setSidebar((current) => !current);
         else setMenuOpen((open) => !open);
       }
       if (isLanguageShortcut(event)) {
@@ -140,7 +141,7 @@ export function OrganizationShell({
   const menu = buildOrganizationNav({
     current: nav.current,
     access: nav.access,
-    showDev,
+    showDev: showDev && nav.access.inDev,
     labels: {
       overview: translations("nav.overview"),
       groups: {
@@ -181,13 +182,15 @@ export function OrganizationShell({
     },
   });
 
+  const phoneMenu = !sidebar;
+
   return (
-    <div className={cn("app-shell fixed inset-0 flex overflow-hidden text-violet-50", !sidebar && "flex-col pt-[env(safe-area-inset-top)]")}>
-      {sidebar ? (
+    <div className={cn("app-shell fixed inset-0 flex overflow-hidden text-violet-50", phoneMenu && "flex-col pt-[env(safe-area-inset-top)] lg:flex-row lg:pt-0")}>
       <aside
         className={cn(
-          "flex h-full w-[4.75rem] shrink-0 flex-col overflow-hidden border-r border-violet-200/10 bg-[#120a22]",
+          "h-full w-[4.75rem] shrink-0 flex-col overflow-hidden border-r border-violet-200/10 bg-[#120a22]",
           wide && "md:w-60",
+          phoneMenu ? "hidden lg:flex" : "flex",
         )}
       >
         <div className={cn("flex flex-col items-center gap-3 px-2 py-4", wide && "md:items-stretch md:px-4")}>
@@ -202,6 +205,7 @@ export function OrganizationShell({
             </p>
           </div>
         </div>
+        {nav.access.inDev ? (
         <div className={cn("px-2 pb-2", wide && "md:px-3")}>
           <button
             type="button"
@@ -219,8 +223,9 @@ export function OrganizationShell({
             <span className={cn("sr-only", wide && "md:not-sr-only")}>{translations("nav.showDev")}</span>
           </button>
         </div>
+        ) : null}
         <nav className={cn("flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2", wide && "md:px-3")}>
-          <NavLink item={menu.overview} wide={wide} />
+          {menu.overview ? <NavLink item={menu.overview} wide={wide} /> : null}
           {menu.sections.map((section) => (
             <div key={section.id} className="mt-3">
               <p
@@ -264,8 +269,8 @@ export function OrganizationShell({
           </button>
         </div>
       </aside>
-      ) : (
-        <header className="flex h-14 shrink-0 items-center gap-1 border-b border-violet-200/10 bg-[#120a22] px-1">
+      {phoneMenu ? (
+        <header className="flex h-14 shrink-0 items-center gap-1 border-b border-violet-200/10 bg-[#120a22] px-1 lg:hidden">
           <button
             type="button"
             aria-label={translations("nav.menu")}
@@ -297,7 +302,7 @@ export function OrganizationShell({
             <LogOut size={18} aria-hidden="true" />
           </a>
         </header>
-      )}
+      ) : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {sidebar ? (
         <p aria-hidden="true" className={cn("shrink-0 px-4 pt-4 font-display text-lg font-semibold text-white", wide && "md:hidden")}>
@@ -306,8 +311,8 @@ export function OrganizationShell({
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
       </div>
-      {menuOpen && !sidebar ? (
-        <div className="fixed inset-0 z-40">
+      {menuOpen && phoneMenu ? (
+        <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label={translations("settings.close")} className="absolute inset-0 bg-black/60" onClick={() => setMenuOpen(false)} />
           <div
             id="organization-menu"
@@ -327,6 +332,7 @@ export function OrganizationShell({
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
+            {nav.access.inDev ? (
             <div className="px-3 pb-2">
               <button
                 type="button"
@@ -342,8 +348,9 @@ export function OrganizationShell({
                 {translations("nav.showDev")}
               </button>
             </div>
+            ) : null}
             <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
-              <NavLink item={menu.overview} labeled onNavigate={() => setMenuOpen(false)} />
+              {menu.overview ? <NavLink item={menu.overview} labeled onNavigate={() => setMenuOpen(false)} /> : null}
               {menu.sections.map((section) => (
                 <div key={section.id} className="mt-3">
                   <p className="px-3 pt-1 pb-1 text-[10px] font-semibold tracking-[0.16em] text-violet-200/45 uppercase">{section.label}</p>

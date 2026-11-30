@@ -318,10 +318,12 @@ export function PromotionsBoard({
           </div>
         </div>
         <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+          {canBackEdit ? (
           <Button type="button" className="h-11 w-full rounded-full px-4 lg:h-10 lg:w-auto" onClick={() => setCreating(true)}>
             <Plus size={15} aria-hidden="true" />
             {copy.newPromotion}
           </Button>
+          ) : null}
           {promotions.length > 0 ? (
             <div className="flex items-center gap-1">
               <Button
@@ -844,7 +846,7 @@ export function PromotionsBoard({
                   </ul>
                   {hasLog ? (
                     <p className="mt-4 text-sm text-violet-100/60">{copy.kept}</p>
-                  ) : (
+                  ) : canBackEdit ? (
                     <Button
                       type="button"
                       variant="ghost"
@@ -854,7 +856,7 @@ export function PromotionsBoard({
                       <Trash2 size={14} aria-hidden="true" />
                       {copy.deletePromo}
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               ) : null}
             </section>

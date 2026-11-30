@@ -69,6 +69,14 @@ async function OrganizationHome() {
       signOutLabel={t("admin.signOut")}
       nav={nav}
     >
+      {!access.overview ? (
+        <main className="min-h-0 flex-1 overflow-y-auto p-4">
+          <section className="rounded-2xl border border-rose-300/30 bg-[#141226] p-4">
+            <h2 className="font-display text-lg font-semibold">{t("home.deniedTitle")}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-violet-100/75">{t("home.deniedBody")}</p>
+          </section>
+        </main>
+      ) : (
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
         <div className="grid shrink-0 gap-3 md:grid-cols-2">
           {highlights.ok ? (
@@ -114,6 +122,7 @@ async function OrganizationHome() {
           </p>
         )}
       </main>
+      )}
     </OrganizationShell>
   );
 }

@@ -109,7 +109,13 @@ async function ScopeManagerScreen({
                       ? t("scopes.catalog.promotions_stats")
                       : scope === "promotions_back_edit"
                         ? t("scopes.catalog.promotions_back_edit")
-                        : scope,
+                        : scope === "overview"
+                          ? t("scopes.catalog.overview")
+                          : scope === "my_information"
+                            ? t("scopes.catalog.my_information")
+                            : scope === "in_dev"
+                              ? t("scopes.catalog.in_dev")
+                              : scope,
     ]),
   );
 

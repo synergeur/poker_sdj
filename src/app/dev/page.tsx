@@ -65,6 +65,12 @@ async function DevScreen({ searchParams }: { searchParams: Promise<{ section?: s
       nav={{ ...shellNav("overview", access), current: section }}
     >
       <main className="min-h-0 flex-1 overflow-y-auto p-4">
+        {!access.inDev ? (
+          <section className="rounded-2xl border border-rose-300/30 bg-[#141226] p-4">
+            <h2 className="font-display text-lg font-semibold">{t("nav.inDevDeniedTitle")}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-violet-100/75">{t("nav.inDevDeniedBody")}</p>
+          </section>
+        ) : (
         <section className="rounded-2xl border border-rose-300/40 bg-[#141226] p-4">
           <p className="text-[10px] font-semibold tracking-[0.16em] text-rose-300 uppercase">{t("nav.inDevTitle")}</p>
           <h2 className="mt-2 font-display text-lg font-semibold text-rose-200">
@@ -72,6 +78,7 @@ async function DevScreen({ searchParams }: { searchParams: Promise<{ section?: s
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-violet-100/75">{t("nav.inDevBody")}</p>
         </section>
+        )}
       </main>
     </OrganizationShell>
   );
