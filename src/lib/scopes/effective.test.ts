@@ -18,6 +18,7 @@ import {
   PROMOTIONS_STATS,
   SCHEDULE,
   SCOPE_MANAGER,
+  TIPS,
 } from "./effective.ts";
 
 test("the main account keeps every scope", () => {
@@ -36,6 +37,7 @@ test("the main account keeps every scope", () => {
     PROMOTIONS_STATS,
     SCHEDULE,
     SCOPE_MANAGER,
+    TIPS,
   ]);
   assert.equal(hasScopeManager({ isOwner: true, roleScopes: [], extraScopes: [] }), true);
   assert.equal(hasEffectiveScope({ isOwner: true, roleScopes: [], extraScopes: [] }, ACCOUNTS), true);

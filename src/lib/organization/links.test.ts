@@ -33,6 +33,7 @@ const labels = {
     "knowledge-base": "Knowledge base",
     inventory: "Inventory",
     badbeat: "Bad beat",
+    tips: "Tips",
     statistics: "Operational statistics",
     reports: "Reports",
     accounts: "Accounts",
@@ -51,6 +52,7 @@ test("the sidebar follows the workspace groups and sends missing sections to the
       inDev: true,
       employees: true,
       badbeat: true,
+      tips: true,
       promotions: true,
       schedule: true,
       accounts: true,
@@ -80,6 +82,7 @@ test("the sidebar follows the workspace groups and sends missing sections to the
   assert.equal(menu.sections[2]?.items.find((item) => item.id === "employees")?.href, "/employees");
   assert.equal(menu.sections[2]?.items.some((item) => item.id === "me"), false);
   assert.equal(menu.sections[4]?.items.find((item) => item.id === "badbeat")?.dev, false);
+  assert.equal(menu.sections[4]?.items.find((item) => item.id === "tips")?.href, "/tips");
 });
 
 test("overview, my information, and in dev stay hidden without their scopes", () => {
@@ -91,6 +94,7 @@ test("overview, my information, and in dev stay hidden without their scopes", ()
       inDev: false,
       employees: true,
       badbeat: true,
+      tips: true,
       promotions: true,
       schedule: true,
       accounts: true,
@@ -114,6 +118,7 @@ test("red sections stay hidden until the sidebar asks for them", () => {
       inDev: true,
       employees: true,
       badbeat: true,
+      tips: true,
       promotions: true,
       schedule: true,
       accounts: true,

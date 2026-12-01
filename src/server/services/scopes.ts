@@ -3,7 +3,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { accountEmail } from "@/lib/auth/account-email";
-import { ACCOUNTS, BADBEAT_ENTRY, BADBEAT_STATS, EMPLOYEES, hasEffectiveScope, IN_DEV, MY_INFORMATION, OVERVIEW, PROMOTIONS_BACK_EDIT, PROMOTIONS_ENTRIES, PROMOTIONS_STATS, SCHEDULE, SCOPE_MANAGER } from "@/lib/scopes/effective";
+import { ACCOUNTS, BADBEAT_ENTRY, BADBEAT_STATS, EMPLOYEES, hasEffectiveScope, IN_DEV, MY_INFORMATION, OVERVIEW, PROMOTIONS_BACK_EDIT, PROMOTIONS_ENTRIES, PROMOTIONS_STATS, SCHEDULE, SCOPE_MANAGER, TIPS } from "@/lib/scopes/effective";
 import type { ScopeFormError } from "@/lib/scopes/validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -101,6 +101,7 @@ export async function navigationAccess(slug: string): Promise<{
   promotionsStats: boolean;
   promotionsBackEdit: boolean;
   schedule: boolean;
+  tips: boolean;
   self: boolean;
   overview: boolean;
   inDev: boolean;
@@ -115,6 +116,7 @@ export async function navigationAccess(slug: string): Promise<{
     promotionsStats: false,
     promotionsBackEdit: false,
     schedule: false,
+    tips: false,
     self: false,
     overview: false,
     inDev: false,
@@ -133,6 +135,7 @@ export async function navigationAccess(slug: string): Promise<{
         promotionsStats: true,
         promotionsBackEdit: true,
         schedule: true,
+        tips: true,
         self: false,
         overview: true,
         inDev: true,
@@ -153,6 +156,7 @@ export async function navigationAccess(slug: string): Promise<{
       promotionsStats: hasEffectiveScope(held, PROMOTIONS_STATS),
       promotionsBackEdit: hasEffectiveScope(held, PROMOTIONS_BACK_EDIT),
       schedule: hasEffectiveScope(held, SCHEDULE),
+      tips: hasEffectiveScope(held, TIPS),
       self: hasEffectiveScope(held, MY_INFORMATION),
       overview: hasEffectiveScope(held, OVERVIEW),
       inDev: hasEffectiveScope(held, IN_DEV),

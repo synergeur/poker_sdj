@@ -55,7 +55,6 @@ async function PromotionsScreen() {
       signOutHref="/auth/sign-out"
       signOutLabel={t("admin.signOut")}
       nav={shellNav("promotions", access)}
-      sidebar={false}
     >
       {content}
     </OrganizationShell>
@@ -181,6 +180,8 @@ async function PromotionsScreen() {
         phoneNeeded: t("promotions.phoneNeeded"),
         mainCard: t("promotions.mainCard"),
         secondCard: t("promotions.secondCard"),
+        principalCard: t("promotions.principalCard"),
+        kicker: t("promotions.kicker"),
         hands: {
           royal: t("promotions.hands.royal"),
           straightFlush: t("promotions.hands.straightFlush"),

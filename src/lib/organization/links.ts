@@ -19,6 +19,7 @@ export type NavId =
   | "knowledge-base"
   | "inventory"
   | "badbeat"
+  | "tips"
   | "statistics"
   | "reports"
   | "accounts"
@@ -32,6 +33,7 @@ export type NavAccess = {
   inDev: boolean;
   employees: boolean;
   badbeat: boolean;
+  tips: boolean;
   promotions: boolean;
   schedule: boolean;
   accounts: boolean;
@@ -95,6 +97,7 @@ export function shellNav(
     employees: boolean;
     badbeatEntry: boolean;
     badbeatStats: boolean;
+    tips: boolean;
     promotions: boolean;
     schedule: boolean;
     accounts: boolean;
@@ -109,6 +112,7 @@ export function shellNav(
       inDev: access.inDev,
       employees: access.employees,
       badbeat: access.badbeatEntry || access.badbeatStats,
+      tips: access.tips,
       promotions: access.promotions,
       schedule: access.schedule,
       accounts: access.accounts,
@@ -170,7 +174,12 @@ export function buildOrganizationNav(input: {
     },
     {
       id: "analytics",
-      items: [item("badbeat", "/badbeat", input.access.badbeat), item("statistics", ""), item("reports", "")],
+      items: [
+        item("badbeat", "/badbeat", input.access.badbeat),
+        item("tips", "/tips", input.access.tips),
+        item("statistics", ""),
+        item("reports", ""),
+      ],
     },
     {
       id: "administration",

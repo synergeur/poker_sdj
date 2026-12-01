@@ -95,6 +95,8 @@ export type PromotionCopy = {
   phoneNeeded: string;
   mainCard: string;
   secondCard: string;
+  principalCard: string;
+  kicker: string;
   hands: {
     royal: string;
     straightFlush: string;
@@ -1750,8 +1752,17 @@ function HandPicker({
         </select>
       </Field>
       {cards >= 1 ? (
-        <Field label={copy.mainCard} className="min-w-0 lg:w-28">
-          <select required value={high ?? ""} onChange={(event) => onHigh(event.target.value ? Number(event.target.value) : null)} className="h-11 w-full rounded-full border border-white/10 bg-[#0c0a16] px-3 text-sm text-white outline-none [color-scheme:dark] lg:h-10">
+        <Field label={rank === 8 ? copy.principalCard : copy.mainCard} className="min-w-0 lg:w-28">
+          <select
+            required
+            value={high ?? ""}
+            onChange={(event) => {
+              const next = event.target.value ? Number(event.target.value) : null;
+              onHigh(next);
+              if (rank === 8 && next !== null && next === low) onLow(null);
+            }}
+            className="h-11 w-full rounded-full border border-white/10 bg-[#0c0a16] px-3 text-sm text-white outline-none [color-scheme:dark] lg:h-10"
+          >
             <option value="">{copy.none}</option>
             {CARD_RANKS.map((value) => (
               <option key={value} value={value}>
@@ -1762,10 +1773,10 @@ function HandPicker({
         </Field>
       ) : null}
       {cards >= 2 ? (
-        <Field label={copy.secondCard} className="min-w-0 lg:w-28">
+        <Field label={rank === 8 ? copy.kicker : copy.secondCard} className="min-w-0 lg:w-28">
           <select required value={low ?? ""} onChange={(event) => onLow(event.target.value ? Number(event.target.value) : null)} className="h-11 w-full rounded-full border border-white/10 bg-[#0c0a16] px-3 text-sm text-white outline-none [color-scheme:dark] lg:h-10">
             <option value="">{copy.none}</option>
-            {CARD_RANKS.map((value) => (
+            {CARD_RANKS.filter((value) => rank !== 8 || value !== high).map((value) => (
               <option key={value} value={value}>
                 {cardLabel(value)}
               </option>

@@ -41,6 +41,7 @@ function decideApex(
     pathname === "/badbeat" ||
     pathname === "/promotions" ||
     pathname === "/schedule" ||
+    pathname === "/tips" ||
     pathname === "/dev"
   ) {
     if (home.kind === "organization") return { type: "redirect", href: tenant(home.slug, pathname) };

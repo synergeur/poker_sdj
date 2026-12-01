@@ -5,6 +5,7 @@ export const BADBEAT_ENTRY = "badbeat_entry";
 export const BADBEAT_STATS = "badbeat_stats";
 export const SCHEDULE = "schedule";
 export const CASHIER = "cashier";
+export const TIPS = "tips";
 export const IN_DEV = "in_dev";
 export const MY_INFORMATION = "my_information";
 export const OVERVIEW = "overview";
@@ -26,6 +27,7 @@ const OWNER_SCOPES = [
   PROMOTIONS_STATS,
   SCHEDULE,
   SCOPE_MANAGER,
+  TIPS,
 ];
 
 export function effectiveScopes(input: {

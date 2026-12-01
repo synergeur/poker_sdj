@@ -115,7 +115,9 @@ async function ScopeManagerScreen({
                             ? t("scopes.catalog.my_information")
                             : scope === "in_dev"
                               ? t("scopes.catalog.in_dev")
-                              : scope,
+                              : scope === "tips"
+                                ? t("scopes.catalog.tips")
+                                : scope,
     ]),
   );
 

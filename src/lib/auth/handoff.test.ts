@@ -21,5 +21,6 @@ test("employee pages survive a handoff", () => {
   assert.equal(handoffDestination("/badbeat"), "/badbeat");
   assert.equal(handoffDestination("/promotions"), "/promotions");
   assert.equal(handoffDestination("/schedule"), "/schedule");
+  assert.equal(handoffDestination("/tips"), "/tips");
   assert.equal(handoffDestination("/elsewhere"), "/home");
 });

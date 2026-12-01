@@ -493,7 +493,7 @@ function wonDates(promotion: PromotionRecord, entries: readonly PromotionEntryIn
 
 export function handCards(rank: number | null): 0 | 1 | 2 {
   if (rank === 10) return 0;
-  if (rank === 7 || rank === 3) return 2;
+  if (rank === 8 || rank === 7 || rank === 3) return 2;
   if (rank === null) return 0;
   return 1;
 }
@@ -511,7 +511,7 @@ export function validHand(rank: number | null, high: number | null, low: number 
   if (!HAND_RANKS.includes(rank as (typeof HAND_RANKS)[number])) return false;
   const card = (value: number | null) => value !== null && CARD_RANKS.includes(value as (typeof CARD_RANKS)[number]);
   if (rank === 10) return high === null && low === null;
-  if (rank === 7) return card(high) && card(low) && high !== low;
+  if (rank === 8 || rank === 7) return card(high) && card(low) && high !== low;
   if (rank === 3) return card(high) && card(low) && (high ?? 0) > (low ?? 0);
   return card(high) && low === null;
 }

@@ -72,6 +72,17 @@ test("an organization account on the apex is sent to its promotions", () => {
   assert.deepEqual(decision, { type: "redirect", href: "http://salle.localhost:3000/promotions" });
 });
 
+test("an organization account on the apex is sent to its tips", () => {
+  const decision = decideAccess({
+    host: { kind: "apex" },
+    pathname: "/tips",
+    home: { kind: "organization", slug: "salle" },
+    site,
+  });
+
+  assert.deepEqual(decision, { type: "redirect", href: "http://salle.localhost:3000/tips" });
+});
+
 test("an organization account on the apex is sent to its schedule", () => {
   const decision = decideAccess({
     host: { kind: "apex" },

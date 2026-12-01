@@ -121,12 +121,14 @@ test("a best hand keeps one prize, and a call needs a phone", () => {
   if (!later.ok) return;
   assert.equal(later.data.paidOn, "2026-12-03");
   assert.equal(later.data.won, true);
-  const logged = parsePromotionEntryDraft({ ...line, settle: "", handRank: 8, handHigh: 14, hand: "Quads, A" });
+  assert.equal(parsePromotionEntryDraft({ ...line, settle: "", handRank: 8, handHigh: 14, hand: "Quads, A" }).ok, false);
+  const logged = parsePromotionEntryDraft({ ...line, settle: "", handRank: 8, handHigh: 14, handLow: 13, hand: "Quads, A" });
   assert.equal(logged.ok, true);
   if (!logged.ok) return;
   assert.equal(logged.data.settle, null);
   assert.equal(logged.data.won, false);
   assert.equal(logged.data.handRank, 8);
+  assert.equal(logged.data.handLow, 13);
 });
 
 test("a log line needs a promotion, a requirement, and a time", () => {
